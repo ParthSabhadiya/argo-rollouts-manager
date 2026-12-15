@@ -21,7 +21,7 @@ metadata:
         }
       ]
     capabilities: Basic Install
-    createdAt: "2026-10-13T15:09:48Z"
+    createdAt: "2026-12-15T13:30:08Z"
     operators.operatorframework.io/builder: operator-sdk-v1.35.0
     operators.operatorframework.io/project_layout: go.kubebuilder.io/v4
   name: argo-rollouts-manager.v0.0.1
@@ -87,6 +87,8 @@ spec:
           verbs:
           - get
           - list
+          - patch
+          - update
           - watch
         - apiGroups:
           - ""
@@ -107,6 +109,8 @@ spec:
           resources:
           - apisixroutes
           verbs:
+          - create
+          - delete
           - get
           - update
           - watch
@@ -227,6 +231,7 @@ spec:
           - list
         - apiGroups:
           - extensions
+          - networking.k8s.io
           resources:
           - ingresses
           verbs:
@@ -234,6 +239,7 @@ spec:
           - get
           - list
           - patch
+          - update
           - watch
         - apiGroups:
           - getambassador.io
@@ -265,17 +271,6 @@ spec:
           - destinationrules
           - virtualservices
           verbs:
-          - get
-          - list
-          - patch
-          - update
-          - watch
-        - apiGroups:
-          - networking.k8s.io
-          resources:
-          - ingresses
-          verbs:
-          - create
           - get
           - list
           - patch
@@ -331,6 +326,7 @@ spec:
           - watch
         - apiGroups:
           - traefik.containo.us
+          - traefik.io
           resources:
           - traefikservices
           verbs:

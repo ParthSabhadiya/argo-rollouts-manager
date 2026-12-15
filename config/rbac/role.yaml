@@ -32,6 +32,8 @@ rules:
   verbs:
   - get
   - list
+  - patch
+  - update
   - watch
 - apiGroups:
   - ""
@@ -52,6 +54,8 @@ rules:
   resources:
   - apisixroutes
   verbs:
+  - create
+  - delete
   - get
   - update
   - watch
@@ -172,6 +176,7 @@ rules:
   - list
 - apiGroups:
   - extensions
+  - networking.k8s.io
   resources:
   - ingresses
   verbs:
@@ -179,6 +184,7 @@ rules:
   - get
   - list
   - patch
+  - update
   - watch
 - apiGroups:
   - getambassador.io
@@ -210,17 +216,6 @@ rules:
   - destinationrules
   - virtualservices
   verbs:
-  - get
-  - list
-  - patch
-  - update
-  - watch
-- apiGroups:
-  - networking.k8s.io
-  resources:
-  - ingresses
-  verbs:
-  - create
   - get
   - list
   - patch
@@ -276,6 +271,7 @@ rules:
   - watch
 - apiGroups:
   - traefik.containo.us
+  - traefik.io
   resources:
   - traefikservices
   verbs:

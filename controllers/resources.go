@@ -1139,6 +1139,7 @@ func GetPolicyRules() []rbacv1.PolicyRule {
 				"get",
 				"list",
 				"watch",
+				"update",
 				"patch",
 			},
 		},
@@ -1286,6 +1287,8 @@ func GetPolicyRules() []rbacv1.PolicyRule {
 				"watch",
 				"get",
 				"update",
+				"create",
+				"delete",
 			},
 		},
 		{

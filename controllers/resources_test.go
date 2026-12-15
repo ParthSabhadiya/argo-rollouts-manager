@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/argoproj-labs/argo-rollouts-manager/api/v1alpha1"
@@ -18,6 +19,7 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/reconcile"
+	"sigs.k8s.io/yaml"
 )
 
 var _ = Describe("Resource creation and cleanup tests", func() {
@@ -1509,6 +1511,53 @@ func serviceMonitor() *monitoringv1.ServiceMonitor {
 	}
 	return sm
 }
+
+var _ = Describe("GetPolicyRules tests", func() {
+
+	DescribeTable("grants the verbs the Rollouts controller uses on traffic routing resources",
+		func(apiGroup, resource string, expectedVerbs ...string) {
+			var verbs []string
+			for _, rule := range GetPolicyRules() {
+				if slices.Contains(rule.APIGroups, apiGroup) && slices.Contains(rule.Resources, resource) {
+					verbs = append(verbs, rule.Verbs...)
+				}
+			}
+			Expect(verbs).To(ContainElements(expectedVerbs))
+		},
+		// The ALB ingress controller updates the Ingress to reset actions of deleted Rollouts
+		Entry("Ingress", "networking.k8s.io", "ingresses", "create", "get", "list", "watch", "update", "patch"),
+		// setHeaderRoute creates and deletes managed ApisixRoutes
+		Entry("ApisixRoute", "apisix.apache.org", "apisixroutes", "watch", "get", "update", "create", "delete"),
+	)
+
+	It("only grants permissions that the operator holds itself", func() {
+		// Kubernetes rejects a Role/ClusterRole that grants permissions its creator does not have
+		roleYAML, err := os.ReadFile("../config/rbac/role.yaml")
+		Expect(err).ToNot(HaveOccurred())
+		var operatorRole rbacv1.ClusterRole
+		Expect(yaml.UnmarshalStrict(roleYAML, &operatorRole)).To(Succeed())
+
+		isHeld := func(apiGroup, resource, verb string) bool {
+			return slices.ContainsFunc(operatorRole.Rules, func(rule rbacv1.PolicyRule) bool {
+				return slices.Contains(rule.APIGroups, apiGroup) && slices.Contains(rule.Resources, resource) && slices.Contains(rule.Verbs, verb)
+			})
+		}
+
+		var missing []string
+		for _, rule := range slices.Concat(GetPolicyRules(), GetAggregateToAdminPolicyRules(), GetAggregateToEditPolicyRules(), GetAggregateToViewPolicyRules()) {
+			for _, apiGroup := range rule.APIGroups {
+				for _, resource := range rule.Resources {
+					for _, verb := range rule.Verbs {
+						if !isHeld(apiGroup, resource, verb) {
+							missing = append(missing, fmt.Sprintf("%q/%s: %s", apiGroup, resource, verb))
+						}
+					}
+				}
+			}
+		}
+		Expect(missing).To(BeEmpty())
+	})
+})
 
 func createServiceAccount(name, namespace string, labels map[string]string) *corev1.ServiceAccount {
 	return &corev1.ServiceAccount{
